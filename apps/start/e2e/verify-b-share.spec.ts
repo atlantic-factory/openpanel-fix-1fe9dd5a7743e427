@@ -75,11 +75,12 @@ const REPORTS: Record<string, Record<string, unknown>> = {
 const reportName = (chartType: string) => `E2E verify-b ${chartType}`;
 
 async function createDashboardWith(page: Page, chartTypes: string[]) {
+  const name = `E2E verify-b share ${Date.now()}`;
   const dashboard = await trpcMutation<{ id: string }>(
     page,
     'dashboard.create',
     {
-      name: `E2E verify-b share ${Date.now()}`,
+      name,
       projectId: SHOP,
     }
   );
@@ -95,7 +96,7 @@ async function createDashboardWith(page: Page, chartTypes: string[]) {
     });
     reportIds[chartType] = created.id;
   }
-  return { id: dashboard.id, reportIds };
+  return { id: dashboard.id, name, reportIds };
 }
 
 function deleteDashboard(page: Page, id: string) {
@@ -229,6 +230,39 @@ test('a shared dashboard renders every chart type for an anonymous visitor', asy
     await expect(card(visitor.page, 'retention')).toContainText(
       'Weighted Average'
     );
+  } finally {
+    await visitor.context.close();
+    await deleteDashboard(page, dashboard.id);
+  }
+});
+
+test('a shared dashboard names the dashboard and its project for an anonymous visitor', async ({
+  page,
+  browser,
+}) => {
+  const dashboard = await createDashboardWith(page, ['linear']);
+  const visitor = await anonymousPage(browser);
+  try {
+    const share = await shareDashboard(page, dashboard.id, {
+      public: true,
+      password: null,
+    });
+    const response = await visitor.page.request.get(
+      trpcUrl('share.dashboard', { shareId: share.id })
+    );
+    const { project } = (await response.json()).result.data.json as {
+      project: { name: string };
+    };
+    await openShareClientSide(visitor.page, `/share/dashboard/${share.id}`);
+    await expect(
+      visitor.page.getByRole('heading', { level: 1, name: dashboard.name })
+    ).toBeVisible({ timeout: 45_000 });
+    await expect(
+      visitor.page.getByText(project.name, { exact: true })
+    ).toBeVisible();
+    await expect
+      .poll(() => visitor.page.title())
+      .toContain(`${dashboard.name} - ${project.name}`);
   } finally {
     await visitor.context.close();
     await deleteDashboard(page, dashboard.id);
