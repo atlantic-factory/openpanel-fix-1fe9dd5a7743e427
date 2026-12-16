@@ -104,6 +104,9 @@ function RouteComponent() {
       {isHeaderVisible && (
         <div className="mx-auto max-w-7xl">
           <LoginNavbar className="relative p-4" />
+          <h1 className="truncate px-4 pt-4 font-semibold text-2xl">
+            {share.project.name}
+          </h1>
         </div>
       )}
       <div className="sticky-header [animation-range:50px_100px]!">

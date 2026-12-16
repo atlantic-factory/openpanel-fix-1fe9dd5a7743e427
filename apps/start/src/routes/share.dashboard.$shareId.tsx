@@ -61,7 +61,7 @@ export const Route = createFileRoute('/share/dashboard/$shareId')({
     return {
       meta: [
         {
-          title: `${share.dashboard?.name} - ${share.organization?.name} - OpenPanel.dev`,
+          title: `${share.dashboard?.name} - ${share.project?.name} - ${share.organization?.name} - OpenPanel.dev`,
         },
       ],
     };
@@ -120,6 +120,14 @@ function RouteComponent() {
       {isHeaderVisible && (
         <div className="mx-auto max-w-7xl">
           <LoginNavbar className="relative p-4" />
+          <div className="col gap-1 px-4 pt-4">
+            <span className="truncate text-muted-foreground text-sm">
+              {share.project.name}
+            </span>
+            <h1 className="truncate font-semibold text-2xl">
+              {share.dashboard.name}
+            </h1>
+          </div>
         </div>
       )}
       <div className="sticky-header [animation-range:50px_100px]!">
